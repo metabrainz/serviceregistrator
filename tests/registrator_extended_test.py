@@ -241,6 +241,36 @@ class TestWatchEvents(unittest.TestCase):
         sr.watch_events()
         sr.register_container.assert_not_called()
 
+    def test_unregister_removed_container_uses_registered_info(self):
+        # "docker stop && docker rm": Docker can't describe the container on "die"
+        sr = make_registrator()
+        registered = Mock()
+        registered.__bool__ = Mock(return_value=True)
+        sr.containers = {"abc123": registered}
+        sr.parse_container_meta = Mock(return_value=None)
+        sr.unregister_container = Mock()
+        sr.events = [self._make_event(action="die", cid="abc123")]
+        sr.watch_events()
+        sr.unregister_container.assert_called_once_with(registered)
+
+    def test_unregister_unknown_removed_container_skipped(self):
+        sr = make_registrator()
+        sr.containers = {}
+        sr.parse_container_meta = Mock(return_value=None)
+        sr.unregister_container = Mock()
+        sr.events = [self._make_event(action="die")]
+        sr.watch_events()
+        sr.unregister_container.assert_not_called()
+
+    def test_register_action_does_not_use_registered_info(self):
+        sr = make_registrator()
+        sr.containers = {"abc123": Mock()}
+        sr.parse_container_meta = Mock(return_value=None)
+        sr.register_container = Mock()
+        sr.events = [self._make_event(action="start", cid="abc123")]
+        sr.watch_events()
+        sr.register_container.assert_not_called()
+
 
 class TestParseContainerMeta(unittest.TestCase):
     def test_container_not_found(self):

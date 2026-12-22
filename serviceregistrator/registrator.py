@@ -184,6 +184,11 @@ class ServiceRegistrator:
             log.info(self.fmtevent(action, etype, cid))
 
             container_info = self.parse_container_meta(cid)
+            if not container_info and action in self.unregister_actions:
+                # The container may already be gone (e.g. "docker stop && docker rm"),
+                # so Docker can't describe it anymore. Use what we registered earlier,
+                # otherwise its services would stay in Consul forever.
+                container_info = self.containers.get(cid)
             if not container_info:
                 if debug:
                     log.debug(f"skipping {cid}")
